@@ -2,6 +2,23 @@
 
 All notable changes to ExclusiveArenas are documented here.
 
+## [1.3.1] - 2026-11-29
+
+### Fixed
+
+- **Party members bounced between the arena server and the hub**: on a ProxySync network a
+  member who arrived on the arena server could be added to the leader's private match by
+  ExclusiveArenas a tick or two before MBedwars' ProxySync seated them itself. ProxySync's own
+  add then failed as "already inside" and it sent the player back to the hub, where the login
+  auto-route sent them to the arena again, often several times in a row. Local adds (login
+  auto-route, Summon Party, auto-summon, the entry guard) now wait until a just-arrived player
+  has been seated by ProxySync.
+- **Login auto-route treated server switches as logins**: the 1.3.0 check used RemoteAPI's
+  login time, which is the time the player joined that one server, so anyone who had been on
+  the previous server for under 20 seconds (back-to-back matches) counted as a fresh login.
+  A join now counts as a hop whenever the network still lists the player on another server
+  at the moment they join.
+
 ## [1.3.0] - 2026-10-20
 
 ### Fixed

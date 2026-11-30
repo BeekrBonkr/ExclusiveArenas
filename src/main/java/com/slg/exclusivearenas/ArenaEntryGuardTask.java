@@ -28,8 +28,11 @@ public final class ArenaEntryGuardTask extends BukkitRunnable {
 
     private final PrivateSessionService sessions;
     private final JoinTicketService tickets;
+    private final ArrivalTracker arrivals;
 
-    public ArenaEntryGuardTask(PrivateSessionService sessions, JoinTicketService tickets) {
+    public ArenaEntryGuardTask(PrivateSessionService sessions, JoinTicketService tickets,
+                               ArrivalTracker arrivals) {
+        this.arrivals = arrivals;
         this.sessions = sessions;
         this.tickets = tickets;
     }
@@ -46,6 +49,7 @@ public final class ArenaEntryGuardTask extends BukkitRunnable {
 
             for (Player player : world.getPlayers()) {
                 if (!arena.isInside(player.getLocation())) continue;
+                if (arrivals.settleTicksLeft(player) > 0) continue; // ProxySync is about to seat them
                 if (arena.getPlayers().contains(player) || arena.isSpectating(player)) continue;
                 if (BedwarsAPI.getGameAPI().getArenaByPlayer(player) != null) continue; // registered elsewhere
 

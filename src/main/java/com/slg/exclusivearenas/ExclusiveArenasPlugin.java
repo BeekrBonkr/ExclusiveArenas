@@ -41,6 +41,7 @@ public final class ExclusiveArenasPlugin extends JavaPlugin {
     private final Map<UUID, Object> creatingSessionFor = new java.util.concurrent.ConcurrentHashMap<>();
     private PrivateSessionService sessionService;
     private JoinTicketService ticketService;
+    private final ArrivalTracker arrivalTracker = new ArrivalTracker();
     private GuiManager guiManager;
     private TimelineService timelineService;
     private EventTimelineEngine timelineEngine;
@@ -545,7 +546,7 @@ public final class ExclusiveArenasPlugin extends JavaPlugin {
         long entryGuardTicks = eaConfig.bool("database.enabled", false)
                 ? Math.max(20L, eaConfig.intNum("database.ticket_poll_seconds", 1) * 20L)
                 : 100L;
-        this.entryGuardTask = new ArenaEntryGuardTask(sessionService, ticketService)
+        this.entryGuardTask = new ArenaEntryGuardTask(sessionService, ticketService, arrivalTracker)
                 .runTaskTimer(this, entryGuardTicks, entryGuardTicks);
     }
 
@@ -1248,8 +1249,21 @@ public final class ExclusiveArenasPlugin extends JavaPlugin {
      * an unauthorised join and fail every time, which made the original retry a no-op for Code
      * policy in particular.
      */
+    public ArrivalTracker getArrivalTracker() {
+        return arrivalTracker;
+    }
+
     private void addToArenaWithRetry(Player player, Arena arena, PrivateSession session, int attemptsLeft) {
         if (!player.isOnline()) return;
+        // A player ProxySync just moved here is seated by ProxySync itself a few ticks after
+        // the join. Adding them first makes that add fail ("already inside") and ProxySync
+        // sends them back to the hub, so wait the window out; they are usually seated by then.
+        int settle = arrivalTracker.settleTicksLeft(player);
+        if (settle > 0) {
+            Bukkit.getScheduler().runTaskLater(this,
+                    () -> addToArenaWithRetry(player, arena, session, attemptsLeft), settle + 1L);
+            return;
+        }
         boolean registered = arena.getPlayers().contains(player) || arena.isSpectating(player);
         if (!registered) {
             if (session != null) {

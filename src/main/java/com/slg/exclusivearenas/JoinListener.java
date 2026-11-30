@@ -5,10 +5,10 @@ import de.marcely.bedwars.api.arena.Arena;
 import de.marcely.bedwars.api.event.player.PlayerJoinArenaEvent;
 import de.marcely.bedwars.api.event.player.SpectatorJoinArenaEvent;
 import de.marcely.bedwars.api.event.remote.RemotePlayerPreJoinLocalArenaEvent;
+import de.marcely.bedwars.api.event.remote.RemotePlayerQuitServerEvent;
 import de.marcely.bedwars.api.game.spectator.SpectateReason;
 import de.marcely.bedwars.api.hook.PartiesHook;
 import de.marcely.bedwars.api.BedwarsAPI;
-import de.marcely.bedwars.api.remote.RemoteAPI;
 import de.marcely.bedwars.api.remote.RemotePlayer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -18,8 +18,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
-import java.time.Duration;
-import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -204,16 +202,30 @@ public final class JoinListener implements Listener {
     // ── Server join: auto-summon to active party session ──────────────────────
 
     /**
-     * On a proxy network a player "joins" a backend on every server switch, not just when they
-     * log in. A login that happened longer ago than this is a hop (e.g. the member deliberately
-     * left the match for the hub) and must not pull them straight back in.
+     * Recorded before anything else looks at the join: the network still lists the player on
+     * the server they came from at this point, which is what tells a hop from a login.
      */
-    private static final Duration LOGIN_ROUTING_WINDOW = Duration.ofSeconds(20);
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onServerJoinTrack(PlayerJoinEvent event) {
+        plugin.getArrivalTracker().onServerJoin(event.getPlayer().getUniqueId());
+    }
 
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRemoteServerQuit(RemotePlayerQuitServerEvent event) {
+        plugin.getArrivalTracker().onRemoteQuit(event.getPlayer().getUniqueId());
+    }
+
+    /**
+     * On a proxy network a player "joins" a backend on every server switch, not just when they
+     * log in. Only a login to the network routes a member into the leader's match: a hop is
+     * either MBedwars moving them (it seats them itself) or the member deliberately leaving
+     * for the hub, and neither may pull them straight back in.
+     */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onServerJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         if (player.hasPermission(BYPASS_PERM)) return;
+        if (plugin.getArrivalTracker().isServerHop(player.getUniqueId())) return;
 
         // Delay 2 ticks so the player is fully initialised
         Bukkit.getScheduler().runTaskLater(plugin, () -> checkPartySession(player), 2L);
@@ -222,7 +234,6 @@ public final class JoinListener implements Listener {
     private void checkPartySession(Player player) {
         if (!player.isOnline()) return;
         UUID playerId = player.getUniqueId();
-        if (isServerHop(playerId)) return;
 
         PartyResolver.getPartyMember(player, opt -> {
             if (opt.isEmpty()) return;
@@ -259,23 +270,6 @@ public final class JoinListener implements Listener {
         });
     }
 
-    /**
-     * True when this join is a server switch rather than a fresh login — only knowable on a
-     * network, where MBedwars' RemoteAPI tracks when the player logged into the proxy. On a
-     * standalone server every join is a login.
-     */
-    private boolean isServerHop(UUID playerId) {
-        RemoteAPI api = ArenaNames.remoteApi();
-        if (api == null) return false;
-        try {
-            RemotePlayer rp = api.getOnlinePlayer(playerId);
-            Instant login = rp == null ? null : rp.getLoginTime();
-            return login != null && Duration.between(login, Instant.now()).compareTo(LOGIN_ROUTING_WINDOW) > 0;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
     // ── Server quit: drop the player's in-progress builder draft ──────────────
 
     /**
@@ -286,6 +280,7 @@ public final class JoinListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onServerQuit(PlayerQuitEvent event) {
         UUID playerId = event.getPlayer().getUniqueId();
+        plugin.getArrivalTracker().onServerQuit(playerId);
         DraftPrivateMatch draft = plugin.getDraftService().get(playerId);
         if (draft == null) return;
         if (draft.getArenaName() != null) {
