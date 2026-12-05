@@ -40,8 +40,7 @@ cleanup after a crashed server.
 - [Building from source](#building-from-source)
 - [Versioning](#versioning)
 - [Support](#support)
-
----
+- [License](#license)
 
 ## Requirements
 
@@ -54,8 +53,6 @@ cleanup after a crashed server.
 | Party plugin | Any plugin with an MBedwars `PartiesHook` implementation. Needed for party-gated matches; without one every match is join-code gated | Optional |
 | MySQL / MariaDB | Any recent version. Only needed for multi-server networks, see [Network setup](#network-multi-server-setup). The JDBC driver and connection pool are bundled | Optional |
 
----
-
 ## Installation
 
 1. Drop `ExclusiveArenas-1.3.0.jar` into `plugins/MBedwars/add-ons/`.
@@ -66,8 +63,6 @@ cleanup after a crashed server.
 The config is self-healing: any key missing from your copy (for example after an update) is
 restored with its default value on startup, and every key is commented inline.
 
----
-
 ## Permissions
 
 | Permission | Default | Description |
@@ -77,8 +72,6 @@ restored with its default value on startup, and every key is commented inline.
 | `exclusivearenas.admin` | `op` | Admin panel, control any match, `/ea reload` |
 | `exclusivearenas.limit.<n>` | none | Host up to `<n>` private matches at once (for example `exclusivearenas.limit.5`). The highest granted number wins; falls back to `private.default_arena_limit` (default `1`) if none is granted |
 | `exclusivearenas.limit.unlimited` | `false` | No cap on hosted matches |
-
----
 
 ## Commands
 
@@ -128,8 +121,6 @@ Every host command (`start`, `end`, `summon`, `kick`, the quick actions, the edi
 you are not standing in your arena. It falls back to the match you host, or on a network relays
 the request to the server that hosts the arena (see [Remote control](#remote-control)).
 
----
-
 ## How it fits together
 
 ExclusiveArenas sits on top of MBedwars and talks to everything else through it. This shows
@@ -159,8 +150,6 @@ flowchart TD
 
 On startup the plugin logs one line describing what it found (parties hook, RemoteAPI,
 MBedwarsTweaks and which timeline backend engaged).
-
----
 
 ## Hosting a private match
 
@@ -473,8 +462,6 @@ add-on folder, or in the shared database on a network so they follow you across 
 - The [rejoin lobby item](#custom-lobby-hotbar-items) lets a spectator switch back to playing
   while the arena is still in its lobby and has a free slot.
 
----
-
 ## Custom lobby hotbar items
 
 ExclusiveArenas registers four MBedwars hotbar item handlers. Registering only makes a
@@ -523,16 +510,12 @@ rejoin-as-player:
 - `exclusivearenas:summon_party`: pulls the host's online party members into the lobby, same as
   the **Summon Party** button.
 
----
-
 ## Boss bar
 
 Everyone inside a private match's arena sees a boss bar stating that it is private, its current
 join policy (the join code is hidden while the match is locked), and, while running, whether
 the in-game timer is paused. Bukkit has no orange boss bar color, so it renders yellow with
 gold text. Toggle with `private.bossbar_enabled`.
-
----
 
 ## Session cleanup
 
@@ -549,8 +532,6 @@ sat inactive, so forgotten matches do not pile up:
   `private.inactivity_close_grace_minutes` (default 5) the session ends. Set
   `inactivity_warning_minutes` to `0` to disable this check.
 
----
-
 ## Stability and health monitoring
 
 A separate task (every `stability.health_check_seconds`, default 30) checks every active session
@@ -566,8 +547,6 @@ against MBedwars' live arena state and logs every corrective action it takes:
 
 This task never messages players, only the console.
 
----
-
 ## Hiding private arenas from MBedwars' ArenasGUI
 
 ExclusiveArenas registers an MBedwars arena-picker condition variable named
@@ -580,8 +559,6 @@ your live layout file(s) under `plugins/MBedwars/arenasgui-layouts/`:
   condition: "[exclusivearenas_private=0]"
   area: ...
 ```
-
----
 
 ## Network (multi-server) setup
 
@@ -697,8 +674,6 @@ Party gating relies on MBedwars' `PartiesHook`. If your party plugin is not itse
 network-synced, a party split across two hubs will not be recognised as one party. That is a
 property of the party plugin, not something ExclusiveArenas controls.
 
----
-
 ## Known limitations
 
 - **Team management needs the arena's own server.** See [Remote control](#remote-control).
@@ -724,14 +699,10 @@ property of the party plugin, not something ExclusiveArenas controls.
   keeps the host's chosen match length but cannot map the other entries and falls back to its
   own defaults for them. Keep `timeline.events` and the Tweaks setup identical across servers.
 
----
-
 ## Configuration reference
 
 See `config.yml`. Every key is commented inline, including the setup snippets referenced above.
 `lang.yml` holds every chat message and `guis.yml` every menu layout.
-
----
 
 ## Building from source
 
@@ -747,8 +718,6 @@ repository. MBedwarsTweaks is not on one, so its jar goes in `libs/`:
 3. The plugin jar is at `build/libs/ExclusiveArenas-1.3.0.jar`. The MariaDB driver and HikariCP
    are shaded in and relocated under `com.slg.exclusivearenas.libs`.
 
----
-
 ## Versioning
 
 - The plugin version follows [Semantic Versioning](https://semver.org/).
@@ -757,8 +726,6 @@ repository. MBedwarsTweaks is not on one, so its jar goes in `libs/`:
   defaults, and values that still match an old default are moved forward where it makes sense
   (for example a moved menu button). You do not need to delete any of them when updating, and
   values you changed are preserved.
-
----
 
 ## Support
 
@@ -774,3 +741,7 @@ If it saved you some time, you can buy me a coffee. No pressure - the code stays
 <!-- more ways to support go here -->
 <!-- - [PayPal](...) -->
 <!-- - [GitHub Sponsors](...) -->
+
+## License
+
+GPL-3.0, see [LICENSE](LICENSE).
